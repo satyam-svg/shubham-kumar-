@@ -1,7 +1,9 @@
 import { Router } from "express";
 import { z } from "zod";
 import { LedgerEntry } from "../models/LedgerEntry.js";
-import { adminAuth, asyncHandler, validate } from "../middleware/http.js";
+import { adminAuth } from "../middleware/adminAuth.js";
+import { asyncHandler } from "../middleware/asyncHandler.js";
+import { validateRequest } from "../middleware/validateRequest.js";
 import { paymentProvider } from "../providers/mockPaymentProvider.js";
 import {
   createBrand,
@@ -35,7 +37,7 @@ router.get("/health", (_request, response) => {
 
 router.post(
   "/users",
-  validate(
+  validateRequest(
     z.object({
       body: z.object({
         name: z.string().trim().min(1).max(100),
@@ -54,7 +56,7 @@ router.post(
 router.post(
   "/brands",
   adminAuth,
-  validate(
+  validateRequest(
     z.object({
       body: z.object({ name: z.string().trim().min(1).max(100) }),
       params: z.object({}),
@@ -69,7 +71,7 @@ router.post(
 
 router.post(
   "/sales",
-  validate(
+  validateRequest(
     z.object({
       body: z.object({
         externalReference: z.string().trim().min(1).max(100),
@@ -89,7 +91,7 @@ router.post(
 
 router.get(
   "/users/:id/sales",
-  validate(
+  validateRequest(
     z.object({
       body: z.any(),
       params: idParams,
@@ -109,7 +111,9 @@ router.get(
 
 router.get(
   "/users/:id/wallet",
-  validate(z.object({ body: z.any(), params: idParams, query: z.object({}) })),
+  validateRequest(
+    z.object({ body: z.any(), params: idParams, query: z.object({}) }),
+  ),
   asyncHandler(async (request, response) => {
     response.json({ data: await getWallet(request.validated.params.id) });
   }),
@@ -117,7 +121,9 @@ router.get(
 
 router.get(
   "/users/:id/ledger",
-  validate(z.object({ body: z.any(), params: idParams, query: z.object({}) })),
+  validateRequest(
+    z.object({ body: z.any(), params: idParams, query: z.object({}) }),
+  ),
   asyncHandler(async (request, response) => {
     const entries = await LedgerEntry.find({
       userId: request.validated.params.id,
@@ -130,7 +136,9 @@ router.get(
 
 router.get(
   "/users/:id/payouts",
-  validate(z.object({ body: z.any(), params: idParams, query: z.object({}) })),
+  validateRequest(
+    z.object({ body: z.any(), params: idParams, query: z.object({}) }),
+  ),
   asyncHandler(async (request, response) => {
     response.json({
       data: await listPayouts(request.validated.params.id),
@@ -141,7 +149,9 @@ router.get(
 router.post(
   "/users/:id/advance-payouts",
   adminAuth,
-  validate(z.object({ body: z.any(), params: idParams, query: z.object({}) })),
+  validateRequest(
+    z.object({ body: z.any(), params: idParams, query: z.object({}) }),
+  ),
   asyncHandler(async (request, response) => {
     const payout = await createAdvancePayout(
       request.validated.params.id,
@@ -154,7 +164,7 @@ router.post(
 
 router.post(
   "/users/:id/withdrawals",
-  validate(
+  validateRequest(
     z.object({
       body: z.object({ amountPaise: z.number().int().positive() }),
       params: idParams,
@@ -186,7 +196,7 @@ router.post(
 router.post(
   "/admin/sales/:id/reconcile",
   adminAuth,
-  validate(
+  validateRequest(
     z.object({
       body: z.object({ status: z.enum(["approved", "rejected"]) }),
       params: idParams,
@@ -212,7 +222,7 @@ router.post(
 
 router.post(
   "/webhooks/payment-provider",
-  validate(
+  validateRequest(
     z.object({
       body: z.object({
         payoutId: objectId,

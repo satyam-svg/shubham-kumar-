@@ -5,10 +5,8 @@ import helmet from "helmet";
 import pinoHttp from "pino-http";
 import swaggerUi from "swagger-ui-express";
 import { swaggerSpec } from "./config/swagger.js";
-import {
-  errorHandler,
-  notFoundHandler,
-} from "./middleware/http.js";
+import { errorHandler } from "./middleware/errorHandler.js";
+import { notFoundHandler } from "./middleware/notFoundHandler.js";
 import routes from "./routes/index.js";
 
 export function createApp() {
